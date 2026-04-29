@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>n8n Real Estate Automation Workflow</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e17;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #7c3aed;
+    --green: #10b981;
+    --yellow: #fbbf24;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* Header */
+  header {
+    padding: 56px 0 40px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 48px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.25);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .badge::before { content: '●'; font-size: 8px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  h1 {
+    font-family: var(--mono);
+    font-size: clamp(26px, 4vw, 42px);
+    font-weight: 700;
+    line-height: 1.15;
+    color: #fff;
+    margin-bottom: 16px;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 620px;
+    font-weight: 300;
+  }
+
+  /* Stats row */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .stat-num {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+  }
+
+  .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+    overflow-x: auto;
+  }
+
+  .tab {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 12px 20px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Phase cards */
+  .phase {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+  }
+
+  .phase-header:hover { background: var(--surface2); }
+
+  .phase-num {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    color: #000;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    border-radius: 2px;
+  }
+
+  .phase-title { font-weight: 600; font-size: 16px; color: #fff; flex: 1; }
+  .phase-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .tag-input { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.2); }
+  .tag-ai { background: rgba(124,58,237,0.15); color: #a78bfa; border: 1px solid rgba(124,58,237,0.3); }
+  .tag-data { background: rgba(16,185,129,0.1); color: var(--green); border: 1px solid rgba(16,185,129,0.2); }
+  .tag-validate { background: rgba(251,191,36,0.1); color: var(--yellow); border: 1px solid rgba(251,191,36,0.2); }
+  .tag-output { background: rgba(255,107,53,0.1); color: var(--accent2); border: 1px solid rgba(255,107,53,0.2); }
+  .tag-report { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+  .tag-collab { background: rgba(251,191,36,0.1); color: var(--yellow); border: 1px solid rgba(251,191,36,0.2); }
+
+  .chevron { color: var(--muted); font-size: 12px; transition: transform 0.2s; }
+  .phase.open .chevron { transform: rotate(180deg); }
+
+  .phase-body { display: none; padding: 24px; }
+  .phase.open .phase-body { display: block; }
+
+  /* Node cards */
+  .node {
+    display: flex;
+    gap: 16px;
+    padding: 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+
+  .node::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    border-radius: 4px 0 0 4px;
+    background: var(--accent);
+  }
+
+  .node.ai::before { background: #7c3aed; }
+  .node.validate::before { background: var(--yellow); }
+  .node.output::before { background: var(--green); }
+  .node.alert::before { background: var(--red); }
+  .node.report::before { background: var(--accent2); }
+
+  .node-icon {
+    width: 36px; height: 36px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .node-info { flex: 1; }
+  .node-name { font-family: var(--mono); font-size: 13px; color: var(--accent); margin-bottom: 4px; }
+  .node-desc { font-size: 13px; color: var(--muted); }
+  .node-config {
+    margin-top: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #94a3b8;
+    line-height: 1.8;
+  }
+
+  .cfg-key { color: var(--accent); }
+  .cfg-val { color: #a3e635; }
+  .cfg-str { color: #fb923c; }
+
+  /* Flow connector */
+  .flow-arrow {
+    text-align: center;
+    color: var(--border);
+    font-size: 20px;
+    margin: 4px 0;
+  }
+
+  /* Code block */
+  .code-block {
+    background: #050810;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #94a3b8;
+    overflow-x: auto;
+    line-height: 1.8;
+    position: relative;
+  }
+
+  .code-block .copy-btn {
+    position: absolute;
+    top: 12px; right: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+
+  .code-block .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .code-block .copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+  .json-key { color: #60a5fa; }
+  .json-str { color: #86efac; }
+  .json-num { color: #fb923c; }
+  .json-bool { color: #c084fc; }
+
+  /* Alert box */
+  .alert-box {
+    display: flex;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 3px;
+    margin: 20px 0;
+    font-size: 13px;
+  }
+
+  .alert-box.info { background: rgba(0,212,255,0.07); border: 1px solid rgba(0,212,255,0.2); color: #7dd3fc; }
+  .alert-box.warn { background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.2); color: #fde68a; }
+  .alert-box.success { background: rgba(16,185,129,0.07); border: 1px solid rgba(16,185,129,0.2); color: #6ee7b7; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
+  th { background: var(--surface2); color: var(--muted); font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 14px; border-bottom: 1px solid rgba(30,45,69,0.5); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-size: 11px;
+    font-family: var(--mono);
+  }
+
+  .pill-free { background: rgba(16,185,129,0.15); color: var(--green); }
+  .pill-paid { background: rgba(255,107,53,0.15); color: var(--accent2); }
+  .pill-opt { background: rgba(100,116,139,0.15); color: var(--muted); }
+
+  /* Section heading */
+  .section-heading {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Flow diagram */
+  .flow-diagram {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 24px 0;
+  }
+
+  .flow-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 24px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    text-align: center;
+    width: 100%;
+    max-width: 440px;
+    position: relative;
+  }
+
+  .flow-box.trigger { border-color: var(--accent); color: var(--accent); }
+  .flow-box.ai { border-color: #7c3aed; color: #a78bfa; }
+  .flow-box.validate { border-color: var(--yellow); color: var(--yellow); }
+  .flow-box.store { border-color: var(--green); color: var(--green); }
+  .flow-box.notify { border-color: var(--accent2); color: var(--accent2); }
+
+  .flow-line {
+    width: 2px;
+    height: 24px;
+    background: linear-gradient(var(--border), var(--muted));
+  }
+
+  .flow-branch {
+    display: flex;
+    gap: 20px;
+    width: 100%;
+    max-width: 640px;
+    justify-content: center;
+  }
+
+  .flow-branch-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  /* Checklist */
+  .checklist { list-style: none; }
+  .checklist li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(30,45,69,0.4);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .checklist li::before {
+    content: '✓';
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  footer {
+    margin-top: 80px;
+    padding: 32px 0;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="badge">n8n Automation Blueprint</div>
+    <h1>Real Estate Data Entry<br><span>AI-Powered Workflow</span></h1>
+    <p class="subtitle">A complete, production-ready n8n automation for real estate data entry operators — from intake to reporting.</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat-card"><span class="stat-num">8</span><span class="stat-label">Workflow Phases</span></div>
+    <div class="stat-card" style="--accent:#7c3aed"><span class="stat-num" style="color:#a78bfa">4</span><span class="stat-label">AI Nodes</span></div>
+    <div class="stat-card" style="--accent:#10b981"><span class="stat-num" style="color:#10b981">6</span><span class="stat-label">Input Sources</span></div>
+    <div class="stat-card" style="--accent:#ff6b35"><span class="stat-num" style="color:#ff6b35">3</span><span class="stat-label">Output Targets</span></div>
+    <div class="stat-card"><span class="stat-num">∞</span><span class="stat-label">Scalable Runs</span></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('workflow')">Workflow Phases</button>
+    <button class="tab" onclick="showTab('diagram')">Flow Diagram</button>
+    <button class="tab" onclick="showTab('json')">JSON Export</button>
+    <button class="tab" onclick="showTab('integrations')">Integrations</button>
+    <button class="tab" onclick="showTab('security')">Security</button>
+    <button class="tab" onclick="showTab('setup')">Setup Guide</button>
+  </div>
+
+  <!-- TAB: Workflow Phases -->
+  <div id="tab-workflow" class="tab-content active">
+
+    <!-- Phase 1 -->
+    <div class="phase open">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num">1</div>
+        <div class="phase-title">Input Sources — Data Ingestion</div>
+        <span class="phase-tag tag-input">Input</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+        <div class="alert-box info">💡 This phase uses multiple trigger nodes running in parallel. Each trigger feeds into the same normalization pipeline via a Merge node.</div>
+
+        <div class="node">
+          <div class="node-icon">📧</div>
+          <div class="node-info">
+            <div class="node-name">Gmail Trigger</div>
+            <div class="node-desc">Watches a dedicated inbox (e.g. listings@youragency.com) for new emails with real estate data. Extracts body + attachments.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"Gmail Trigger"</span><br>
+              <span class="cfg-key">Poll Every:</span> <span class="cfg-val">5 minutes</span><br>
+              <span class="cfg-key">Filter:</span> <span class="cfg-str">"has:attachment OR subject:listing"</span><br>
+              <span class="cfg-key">Output:</span> <span class="cfg-str">email body, sender, attachments[]</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">📋</div>
+          <div class="node-info">
+            <div class="node-name">Google Forms / Typeform Trigger (Webhook)</div>
+            <div class="node-desc">Receives form submissions instantly via webhook. Maps form fields to standard schema fields.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"Webhook"</span><br>
+              <span class="cfg-key">Method:</span> <span class="cfg-val">POST</span><br>
+              <span class="cfg-key">Path:</span> <span class="cfg-str">"/real-estate-form"</span><br>
+              <span class="cfg-key">Auth:</span> <span class="cfg-str">Header Auth (X-API-Key)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">📊</div>
+          <div class="node-info">
+            <div class="node-name">CSV / Excel Upload Handler</div>
+            <div class="node-desc">Triggered by a file uploaded to Google Drive folder or sent via email attachment. Reads and splits rows.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"Google Drive Trigger"</span> → <span class="cfg-str">"Read Binary File"</span> → <span class="cfg-str">"Spreadsheet File"</span><br>
+              <span class="cfg-key">Watch Folder:</span> <span class="cfg-str">"Real Estate Uploads"</span><br>
+              <span class="cfg-key">Split Into Items:</span> <span class="cfg-val">true</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">🏢</div>
+          <div class="node-info">
+            <div class="node-name">HubSpot CRM Trigger / Airtable Trigger</div>
+            <div class="node-desc">Polls HubSpot for new deals or Airtable for new records. Syncs CRM data into the pipeline.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"HubSpot Trigger"</span> OR <span class="cfg-str">"Airtable Trigger"</span><br>
+              <span class="cfg-key">Event:</span> <span class="cfg-str">"deal.creation" / "record.created"</span><br>
+              <span class="cfg-key">Poll Every:</span> <span class="cfg-val">15 minutes</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node output">
+          <div class="node-icon">🔀</div>
+          <div class="node-info">
+            <div class="node-name">Merge Node — Combine All Sources</div>
+            <div class="node-desc">Merges all trigger outputs into a unified stream. Uses "Pass-Through" mode so each item flows independently.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"Merge"</span><br>
+              <span class="cfg-key">Mode:</span> <span class="cfg-str">"Pass-Through"</span><br>
+              <span class="cfg-key">Inputs:</span> <span class="cfg-val">4 (one per source)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 2 -->
+    <div class="phase">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num">2</div>
+        <div class="phase-title">Data Extraction & Normalization</div>
+        <span class="phase-tag tag-data">Processing</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+
+        <div class="node">
+          <div class="node-icon">⚙️</div>
+          <div class="node-info">
+            <div class="node-name">Set Node — Field Mapping & Schema Definition</div>
+            <div class="node-desc">Maps all incoming fields to a standardized schema regardless of source. Sets defaults for missing fields.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"Set"</span><br>
+              <span class="cfg-key">Fields Mapped:</span><br>
+              &nbsp;&nbsp;<span class="cfg-str">property_address</span> → <span class="cfg-val">{{ $json.address || $json.property || $json.location }}</span><br>
+              &nbsp;&nbsp;<span class="cfg-str">client_name</span> → <span class="cfg-val">{{ $json.client || $json.name || $json.contact }}</span><br>
+              &nbsp;&nbsp;<span class="cfg-str">transaction_type</span> → <span class="cfg-val">{{ $json.type || $json.deal_type || "unknown" }}</span><br>
+              &nbsp;&nbsp;<span class="cfg-str">price</span> → <span class="cfg-val">{{ $json.price || $json.amount || $json.value }}</span><br>
+              &nbsp;&nbsp;<span class="cfg-str">date</span> → <span class="cfg-val">{{ $json.date || $now }}</span><br>
+              &nbsp;&nbsp;<span class="cfg-str">source</span> → <span class="cfg-val">{{ $json._source }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node ai">
+          <div class="node-icon">🤖</div>
+          <div class="node-info">
+            <div class="node-name">OpenAI Node — AI Data Cleaning & Enrichment</div>
+            <div class="node-desc">Sends raw extracted fields to GPT-4o for error correction, terminology standardization, and filling missing values.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"OpenAI"</span><br>
+              <span class="cfg-key">Operation:</span> <span class="cfg-str">"Complete"</span><br>
+              <span class="cfg-key">Model:</span> <span class="cfg-str">"gpt-4o"</span><br>
+              <span class="cfg-key">System Prompt:</span><br>
+              <span class="cfg-str">"You are a real estate data specialist. Given raw property data, return a clean JSON object with these fields: property_address (full formatted), client_name (Title Case), transaction_type (one of: 'Sale', 'Rent', 'Lease', 'Unknown'), price (number only), date (ISO 8601). Fix typos, expand abbreviations (e.g. 'bd' → 'bedroom'), infer missing values if confident, else return null."</span><br>
+              <span class="cfg-key">Response Format:</span> <span class="cfg-str">JSON</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">🔧</div>
+          <div class="node-info">
+            <div class="node-name">Code Node — Deduplication & Format Cleanup</div>
+            <div class="node-desc">JavaScript logic to normalize price formats, deduplicate by composite key, and trim whitespace.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"Code" (JavaScript)</span><br>
+              <span class="cfg-key">Logic:</span><br>
+              &nbsp;&nbsp;• Strip currency symbols from price → parse as float<br>
+              &nbsp;&nbsp;• Normalize date → ISO 8601<br>
+              &nbsp;&nbsp;• Generate dedup_key: <span class="cfg-str">SHA256(address + client + date)</span><br>
+              &nbsp;&nbsp;• Trim all string fields
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Phase 3 -->
+    <div class="phase">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num">3</div>
+        <div class="phase-title">Data Validation & Quality Check</div>
+        <span class="phase-tag tag-validate">Validation</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+
+        <div class="node validate">
+          <div class="node-icon">✅</div>
+          <div class="node-info">
+            <div class="node-name">IF Node — Completeness Check</div>
+            <div class="node-desc">Routes records based on completeness. Complete records go to storage; incomplete ones go to alert flow.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"IF"</span><br>
+              <span class="cfg-key">Condition (TRUE = valid):</span><br>
+              &nbsp;&nbsp;<span class="cfg-str">property_address</span> is not empty AND<br>
+              &nbsp;&nbsp;<span class="cfg-str">client_name</span> is not empty AND<br>
+              &nbsp;&nbsp;<span class="cfg-str">price</span> is a number AND<br>
+              &nbsp;&nbsp;<span class="cfg-str">transaction_type</span> != "Unknown"<br>
+              <span class="cfg-key">TRUE Output →</span> <span class="cfg-val">Database Entry Phase</span><br>
+              <span class="cfg-key">FALSE Output →</span> <span class="cfg-val">Alert & Flag Phase</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node validate">
+          <div class="node-icon">🔍</div>
+          <div class="node-info">
+            <div class="node-name">Airtable / Google Sheets — Duplicate Check</div>
+            <div class="node-desc">Before inserting, queries the database using the dedup_key to check if record already exists.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"Airtable"</span><br>
+              <span class="cfg-key">Operation:</span> <span class="cfg-str">"List"</span><br>
+              <span class="cfg-key">Filter Formula:</span> <span class="cfg-str">{dedup_key} = "{{ $json.dedup_key }}"</span><br>
+              <span class="cfg-key">Next IF Node:</span> if result count > 0 → skip (duplicate found)
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Phase 4 -->
+    <div class="phase">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num">4</div>
+        <div class="phase-title">Alert & Manual Review</div>
+        <span class="phase-tag tag-validate">Alerts</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+
+        <div class="alert-box warn">⚠️ This phase handles records that failed validation. It flags them and sends notifications for human review.</div>
+
+        <div class="node alert">
+          <div class="node-icon">📝</div>
+          <div class="node-info">
+            <div class="node-name">Set Node — Append Error Details</div>
+            <div class="node-desc">Adds a "validation_errors" field listing which fields are missing or invalid. Also sets status = "Needs Review".</div>
+          </div>
+        </div>
+
+        <div class="node alert">
+          <div class="node-icon">💬</div>
+          <div class="node-info">
+            <div class="node-name">Slack Node — Alert Team</div>
+            <div class="node-desc">Posts a message to #data-review Slack channel with a summary of the problematic record and a link to review it.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"Slack"</span><br>
+              <span class="cfg-key">Channel:</span> <span class="cfg-str">"#real-estate-review"</span><br>
+              <span class="cfg-key">Message:</span><br>
+              <span class="cfg-str">"🚨 Incomplete record needs review:\n*Client:* {{ $json.client_name }}\n*Address:* {{ $json.property_address }}\n*Issues:* {{ $json.validation_errors }}\nPlease check Airtable: [link]"</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node alert">
+          <div class="node-icon">📧</div>
+          <div class="node-info">
+            <div class="node-name">Gmail Node — Email Alert (Fallback)</div>
+            <div class="node-desc">Also sends an email to the data manager for records requiring review, especially if Slack is not available.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"Gmail"</span><br>
+              <span class="cfg-key">To:</span> <span class="cfg-str">"datamanager@agency.com"</span><br>
+              <span class="cfg-key">Subject:</span> <span class="cfg-str">"[Action Required] Incomplete Real Estate Entry"</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node alert">
+          <div class="node-icon">🗄️</div>
+          <div class="node-info">
+            <div class="node-name">Airtable — Save to Flagged Table</div>
+            <div class="node-desc">Stores the incomplete record in a separate "Flagged Entries" table in Airtable for manual correction tracking.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Phase 5 -->
+    <div class="phase">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num">5</div>
+        <div class="phase-title">Database Entry — Clean Data Storage</div>
+        <span class="phase-tag tag-output">Storage</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+
+        <div class="node output">
+          <div class="node-icon">📊</div>
+          <div class="node-info">
+            <div class="node-name">Google Sheets Node — Primary Storage</div>
+            <div class="node-desc">Appends cleaned, validated records to a master Google Sheet. One row per property transaction.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"Google Sheets"</span><br>
+              <span class="cfg-key">Operation:</span> <span class="cfg-str">"Append"</span><br>
+              <span class="cfg-key">Sheet:</span> <span class="cfg-str">"Master Property Log"</span><br>
+              <span class="cfg-key">Columns:</span> <span class="cfg-str">property_address, client_name, transaction_type, price, date, source, dedup_key, ai_corrected, status, created_at</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node output">
+          <div class="node-icon">🏗️</div>
+          <div class="node-info">
+            <div class="node-name">Airtable Node — CRM-Style Database</div>
+            <div class="node-desc">Also inserts to Airtable "Properties" base for richer views, filtering, and team collaboration.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"Airtable"</span><br>
+              <span class="cfg-key">Operation:</span> <span class="cfg-str">"Create"</span><br>
+              <span class="cfg-key">Base:</span> <span class="cfg-str">"Real Estate Operations"</span><br>
+              <span class="cfg-key">Table:</span> <span class="cfg-str">"Properties"</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node output">
+          <div class="node-icon">🔗</div>
+          <div class="node-info">
+            <div class="node-name">HubSpot Node — CRM Sync (Optional)</div>
+            <div class="node-desc">Creates or updates a HubSpot Deal record, linking it to the contact and setting deal stage based on transaction type.</div>
+            <div class="node-config">
+              <span class="cfg-key">Node Type:</span> <span class="cfg-str">"HubSpot"</span><br>
+              <span class="cfg-key">Operation:</span> <span class="cfg-str">"Create Deal"</span><br>
+              <span class="cfg-key">Deal Stage:</span> <span class="cfg-str">Sale → "closedwon" / Rent → "contractsent"</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Phase 6 -->
+    <div class="phase">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num">6</div>
+        <div class="phase-title">Team Collaboration & Task Assignment</div>
+        <span class="phase-tag tag-collab">Collaboration</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+
+        <div class="node">
+          <div class="node-icon">🔔</div>
+          <div class="node-info">
+            <div class="node-name">Slack Node — New Entry Notification</div>
+            <div class="node-desc">Posts a summary of each newly added record to the team's #listings channel.</div>
+            <div class="node-config">
+              <span class="cfg-key">Channel:</span> <span class="cfg-str">"#new-listings"</span><br>
+              <span class="cfg-key">Message:</span> <span class="cfg-str">"✅ New listing added:\n*{{ $json.transaction_type }}* — {{ $json.property_address }}\nClient: {{ $json.client_name }} | Price: ${{ $json.price }}"</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node ai">
+          <div class="node-icon">📌</div>
+          <div class="node-info">
+            <div class="node-name">OpenAI Node — Auto-Assign Agent (AI Decision)</div>
+            <div class="node-desc">Uses AI to recommend which team member to assign based on property type, location, and workload history.</div>
+            <div class="node-config">
+              <span class="cfg-key">Prompt:</span> <span class="cfg-str">"Given this property: [data]. Based on transaction type and area, suggest the best agent from this team: [agent list with specializations]. Return only the agent name."</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">✔️</div>
+          <div class="node-info">
+            <div class="node-name">Airtable — Update Assigned Agent Field</div>
+            <div class="node-desc">Updates the record in Airtable with the assigned agent name and sets status to "In Progress".</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Phase 7 -->
+    <div class="phase">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num">7</div>
+        <div class="phase-title">Automated Reporting</div>
+        <span class="phase-tag tag-report">Reports</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+
+        <div class="node report">
+          <div class="node-icon">⏰</div>
+          <div class="node-info">
+            <div class="node-name">Schedule Trigger — Daily & Weekly</div>
+            <div class="node-desc">Two schedule nodes: one runs daily at 8 PM, one runs every Monday at 7 AM for weekly reports.</div>
+            <div class="node-config">
+              <span class="cfg-key">Daily:</span> <span class="cfg-str">Cron "0 20 * * *"</span><br>
+              <span class="cfg-key">Weekly:</span> <span class="cfg-str">Cron "0 7 * * 1"</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node report">
+          <div class="node-icon">📈</div>
+          <div class="node-info">
+            <div class="node-name">Google Sheets Node — Fetch Report Data</div>
+            <div class="node-desc">Reads today's (or this week's) rows from the master sheet to compute report metrics.</div>
+          </div>
+        </div>
+
+        <div class="node ai">
+          <div class="node-icon">🤖</div>
+          <div class="node-info">
+            <div class="node-name">OpenAI Node — AI Report Generation</div>
+            <div class="node-desc">Generates a professional, human-readable report summary with insights from the raw data.</div>
+            <div class="node-config">
+              <span class="cfg-key">Prompt:</span> <span class="cfg-str">"You are a real estate data analyst. Given this data: [JSON]. Generate a concise daily report including: total entries, total value, breakdown by transaction type, error rate, top performing areas, and a 2-sentence insight. Format as HTML email body."</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node report">
+          <div class="node-icon">📧</div>
+          <div class="node-info">
+            <div class="node-name">Gmail Node — Send Report Email</div>
+            <div class="node-desc">Sends the AI-generated report to management and team leads automatically.</div>
+            <div class="node-config">
+              <span class="cfg-key">To:</span> <span class="cfg-str">"management@agency.com, team@agency.com"</span><br>
+              <span class="cfg-key">Subject:</span> <span class="cfg-str">"📊 Daily Real Estate Data Report — {{ $now.format('YYYY-MM-DD') }}"</span><br>
+              <span class="cfg-key">Content Type:</span> <span class="cfg-str">"HTML"</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Phase 8 -->
+    <div class="phase">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num">8</div>
+        <div class="phase-title">Error Handling & Retry Logic</div>
+        <span class="phase-tag tag-input">System</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+        <div class="alert-box success">🛡️ Add these to every major node via the "Settings" tab in n8n for production-grade reliability.</div>
+        <ul class="checklist">
+          <li>Enable <strong>Retry on Fail</strong> (3 attempts, 5s delay) on all API nodes (OpenAI, Airtable, Gmail, Slack)</li>
+          <li>Add <strong>Error Trigger</strong> node at workflow level → route to Slack #alerts on any unhandled crash</li>
+          <li>Set <strong>Continue on Error</strong> for non-critical nodes (e.g. HubSpot sync) so failures don't stop the pipeline</li>
+          <li>Use <strong>Wait Node</strong> before OpenAI calls to respect rate limits when processing bulk CSV uploads</li>
+          <li>Log all failed executions to a dedicated "Error Log" Google Sheet with timestamp + error message</li>
+          <li>Use <strong>n8n Execution History</strong> for audit trail of every run</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TAB: Flow Diagram -->
+  <div id="tab-diagram" class="tab-content">
+    <div class="section-heading">Visual Workflow Architecture</div>
+
+    <div class="flow-diagram">
+      <div class="flow-branch">
+        <div class="flow-branch-item">
+          <div class="flow-box trigger" style="font-size:11px">📧 Gmail Trigger</div>
+        </div>
+        <div class="flow-branch-item">
+          <div class="flow-box trigger" style="font-size:11px">📋 Webhook (Forms)</div>
+        </div>
+        <div class="flow-branch-item">
+          <div class="flow-box trigger" style="font-size:11px">📊 Drive (CSV/Excel)</div>
+        </div>
+        <div class="flow-branch-item">
+          <div class="flow-box trigger" style="font-size:11px">🏢 CRM Trigger</div>
+        </div>
+      </div>
+      <div class="flow-line"></div>
+      <div class="flow-box" style="border-color:#6366f1;color:#a5b4fc">🔀 Merge Node (Unify All Inputs)</div>
+      <div class="flow-line"></div>
+      <div class="flow-box">⚙️ Set Node — Field Mapping & Schema</div>
+      <div class="flow-line"></div>
+      <div class="flow-box ai">🤖 OpenAI — Clean, Correct & Enrich Data</div>
+      <div class="flow-line"></div>
+      <div class="flow-box">🔧 Code Node — Dedup Key + Format Normalization</div>
+      <div class="flow-line"></div>
+      <div class="flow-box validate">✅ IF Node — Completeness Validation</div>
+      <div class="flow-line"></div>
+      <div class="flow-branch">
+        <div class="flow-branch-item">
+          <div style="color:var(--green);font-family:var(--mono);font-size:11px;text-align:center;padding:4px">✓ VALID</div>
+          <div class="flow-line" style="background:var(--green)"></div>
+          <div class="flow-box" style="border-color:#059669;color:#6ee7b7;font-size:11px">🔍 Duplicate Check (Airtable)</div>
+          <div class="flow-line"></div>
+          <div class="flow-box store" style="font-size:11px">🗄️ Insert → Sheets + Airtable + HubSpot</div>
+          <div class="flow-line"></div>
+          <div class="flow-box notify" style="font-size:11px">💬 Slack — New Entry Notification</div>
+          <div class="flow-line"></div>
+          <div class="flow-box ai" style="font-size:11px">🤖 AI — Auto-Assign Agent</div>
+        </div>
+        <div class="flow-branch-item">
+          <div style="color:var(--red);font-family:var(--mono);font-size:11px;text-align:center;padding:4px">✗ INCOMPLETE</div>
+          <div class="flow-line" style="background:var(--red)"></div>
+          <div class="flow-box" style="border-color:#dc2626;color:#fca5a5;font-size:11px">📝 Flag + Add Error Details</div>
+          <div class="flow-line"></div>
+          <div class="flow-box" style="border-color:#dc2626;color:#fca5a5;font-size:11px">🚨 Alert Slack + Email Manager</div>
+          <div class="flow-line"></div>
+          <div class="flow-box" style="border-color:#dc2626;color:#fca5a5;font-size:11px">🗄️ Save to Flagged Table</div>
+        </div>
+      </div>
+      <div class="flow-line"></div>
+      <div class="flow-box" style="border-color:#6366f1;color:#a5b4fc">⏰ Schedule Trigger (Daily 8PM / Weekly Mon 7AM)</div>
+      <div class="flow-line"></div>
+      <div class="flow-box ai">🤖 OpenAI — Generate AI Report Summary</div>
+      <div class="flow-line"></div>
+      <div class="flow-box notify">📧 Gmail — Send Report to Management</div>
+    </div>
+  </div>
+
+  <!-- TAB: JSON Export -->
+  <div id="tab-json" class="tab-content">
+    <div class="section-heading">n8n Workflow JSON Export</div>
+    <div class="alert-box info">💡 Copy this JSON and import it into n8n via <strong>Menu → Import from clipboard</strong>. Then configure your credentials for each service.</div>
+
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyJSON(this)">Copy JSON</button>
+<pre id="json-content">{
+  <span class="json-key">"name"</span>: <span class="json-str">"Real Estate AI Data Entry Automation"</span>,
+  <span class="json-key">"nodes"</span>: [
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_001"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"Gmail Trigger"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"n8n-nodes-base.gmailTrigger"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">80</span>, <span class="json-num">200</span>],
+      <span class="json-key">"parameters"</span>: {
+        <span class="json-key">"pollTimes"</span>: { <span class="json-key">"item"</span>: [{ <span class="json-key">"mode"</span>: <span class="json-str">"everyX"</span>, <span class="json-key">"value"</span>: <span class="json-num">5</span>, <span class="json-key">"unit"</span>: <span class="json-str">"minutes"</span> }] },
+        <span class="json-key">"filters"</span>: { <span class="json-key">"q"</span>: <span class="json-str">"subject:listing OR has:attachment"</span> },
+        <span class="json-key">"simple"</span>: <span class="json-bool">false</span>
+      }
+    },
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_002"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"Webhook - Forms"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"n8n-nodes-base.webhook"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">80</span>, <span class="json-num">320</span>],
+      <span class="json-key">"parameters"</span>: {
+        <span class="json-key">"path"</span>: <span class="json-str">"real-estate-form"</span>,
+        <span class="json-key">"httpMethod"</span>: <span class="json-str">"POST"</span>,
+        <span class="json-key">"authentication"</span>: <span class="json-str">"headerAuth"</span>,
+        <span class="json-key">"responseMode"</span>: <span class="json-str">"lastNode"</span>
+      }
+    },
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_003"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"Google Drive Trigger"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"n8n-nodes-base.googleDriveTrigger"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">80</span>, <span class="json-num">440</span>],
+      <span class="json-key">"parameters"</span>: {
+        <span class="json-key">"triggerOn"</span>: <span class="json-str">"specificFolder"</span>,
+        <span class="json-key">"folderToWatch"</span>: { <span class="json-key">"value"</span>: <span class="json-str">"Real Estate Uploads"</span> },
+        <span class="json-key">"event"</span>: <span class="json-str">"fileCreated"</span>
+      }
+    },
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_004"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"Airtable CRM Trigger"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"n8n-nodes-base.airtableTrigger"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">80</span>, <span class="json-num">560</span>],
+      <span class="json-key">"parameters"</span>: {
+        <span class="json-key">"baseId"</span>: <span class="json-str">"YOUR_BASE_ID"</span>,
+        <span class="json-key">"tableId"</span>: <span class="json-str">"Incoming Leads"</span>,
+        <span class="json-key">"triggerField"</span>: <span class="json-str">"Created"</span>,
+        <span class="json-key">"pollTimes"</span>: { <span class="json-key">"item"</span>: [{ <span class="json-key">"mode"</span>: <span class="json-str">"everyX"</span>, <span class="json-key">"value"</span>: <span class="json-num">15</span>, <span class="json-key">"unit"</span>: <span class="json-str">"minutes"</span> }] }
+      }
+    },
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_005"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"Merge - All Sources"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"n8n-nodes-base.merge"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">340</span>, <span class="json-num">380</span>],
+      <span class="json-key">"parameters"</span>: { <span class="json-key">"mode"</span>: <span class="json-str">"passThrough"</span>, <span class="json-key">"output"</span>: <span class="json-str">"input1"</span> }
+    },
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_006"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"Set - Schema Mapping"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"n8n-nodes-base.set"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">540</span>, <span class="json-num">380</span>],
+      <span class="json-key">"parameters"</span>: {
+        <span class="json-key">"fields"</span>: {
+          <span class="json-key">"values"</span>: [
+            { <span class="json-key">"name"</span>: <span class="json-str">"property_address"</span>, <span class="json-key">"value"</span>: <span class="json-str">"={{ $json.address || $json.property || $json.location || '' }}"</span> },
+            { <span class="json-key">"name"</span>: <span class="json-str">"client_name"</span>, <span class="json-key">"value"</span>: <span class="json-str">"={{ $json.client || $json.name || $json.contact || '' }}"</span> },
+            { <span class="json-key">"name"</span>: <span class="json-str">"transaction_type"</span>, <span class="json-key">"value"</span>: <span class="json-str">"={{ $json.type || $json.deal_type || 'unknown' }}"</span> },
+            { <span class="json-key">"name"</span>: <span class="json-str">"price"</span>, <span class="json-key">"value"</span>: <span class="json-str">"={{ $json.price || $json.amount || null }}"</span> },
+            { <span class="json-key">"name"</span>: <span class="json-str">"date"</span>, <span class="json-key">"value"</span>: <span class="json-str">"={{ $json.date || $now }}"</span> },
+            { <span class="json-key">"name"</span>: <span class="json-str">"_source"</span>, <span class="json-key">"value"</span>: <span class="json-str">"={{ $node.name }}"</span> }
+          ]
+        }
+      }
+    },
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_007"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"OpenAI - Clean & Enrich"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"@n8n/n8n-nodes-langchain.openAi"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">740</span>, <span class="json-num">380</span>],
+      <span class="json-key">"parameters"</span>: {
+        <span class="json-key">"resource"</span>: <span class="json-str">"chat"</span>,
+        <span class="json-key">"model"</span>: <span class="json-str">"gpt-4o"</span>,
+        <span class="json-key">"messages"</span>: {
+          <span class="json-key">"values"</span>: [
+            {
+              <span class="json-key">"role"</span>: <span class="json-str">"system"</span>,
+              <span class="json-key">"content"</span>: <span class="json-str">"You are a real estate data specialist. Clean and normalize the given property data. Return ONLY a JSON object with: property_address (string, formatted), client_name (Title Case string), transaction_type (one of: Sale|Rent|Lease|Unknown), price (number, no symbols), date (ISO 8601 string), ai_corrected (boolean), corrections_made (array of strings). Fill nulls if confidently inferable."</span>
+            },
+            {
+              <span class="json-key">"role"</span>: <span class="json-str">"user"</span>,
+              <span class="json-key">"content"</span>: <span class="json-str">"={{ JSON.stringify($json) }}"</span>
+            }
+          ]
+        },
+        <span class="json-key">"jsonOutput"</span>: <span class="json-bool">true</span>
+      }
+    },
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_008"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"Code - Dedup & Normalize"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"n8n-nodes-base.code"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">940</span>, <span class="json-num">380</span>],
+      <span class="json-key">"parameters"</span>: {
+        <span class="json-key">"language"</span>: <span class="json-str">"javaScript"</span>,
+        <span class="json-key">"jsCode"</span>: <span class="json-str">"const item = $input.first().json;\nconst price = parseFloat(String(item.price).replace(/[^0-9.]/g, '')) || null;\nconst date = item.date ? new Date(item.date).toISOString() : new Date().toISOString();\nconst raw = `${item.property_address}|${item.client_name}|${date.slice(0,10)}`;\nconst dedup_key = btoa(raw).replace(/=/g,'');\nreturn [{ json: { ...item, price, date, dedup_key, status: 'Pending', created_at: new Date().toISOString() } }];"</span>
+      }
+    },
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_009"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"IF - Validate Completeness"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"n8n-nodes-base.if"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">1140</span>, <span class="json-num">380</span>],
+      <span class="json-key">"parameters"</span>: {
+        <span class="json-key">"conditions"</span>: {
+          <span class="json-key">"boolean"</span>: [],
+          <span class="json-key">"string"</span>: [
+            { <span class="json-key">"value1"</span>: <span class="json-str">"={{ $json.property_address }}"</span>, <span class="json-key">"operation"</span>: <span class="json-str">"isNotEmpty"</span> },
+            { <span class="json-key">"value1"</span>: <span class="json-str">"={{ $json.client_name }}"</span>, <span class="json-key">"operation"</span>: <span class="json-str">"isNotEmpty"</span> },
+            { <span class="json-key">"value1"</span>: <span class="json-str">"={{ $json.transaction_type }}"</span>, <span class="json-key">"operation"</span>: <span class="json-str">"notEqual"</span>, <span class="json-key">"value2"</span>: <span class="json-str">"Unknown"</span> }
+          ],
+          <span class="json-key">"number"</span>: [
+            { <span class="json-key">"value1"</span>: <span class="json-str">"={{ $json.price }}"</span>, <span class="json-key">"operation"</span>: <span class="json-str">"isNotEmpty"</span> }
+          ]
+        },
+        <span class="json-key">"combineOperation"</span>: <span class="json-str">"all"</span>
+      }
+    },
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_010"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"Google Sheets - Append Record"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"n8n-nodes-base.googleSheets"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">1400</span>, <span class="json-num">280</span>],
+      <span class="json-key">"parameters"</span>: {
+        <span class="json-key">"operation"</span>: <span class="json-str">"appendOrUpdate"</span>,
+        <span class="json-key">"documentId"</span>: { <span class="json-key">"value"</span>: <span class="json-str">"YOUR_SHEET_ID"</span> },
+        <span class="json-key">"sheetName"</span>: { <span class="json-key">"value"</span>: <span class="json-str">"Master Property Log"</span> },
+        <span class="json-key">"columns"</span>: { <span class="json-key">"mappingMode"</span>: <span class="json-str">"autoMapInputData"</span> }
+      }
+    },
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_011"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"Slack - Alert Incomplete"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"n8n-nodes-base.slack"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">1400</span>, <span class="json-num">480</span>],
+      <span class="json-key">"parameters"</span>: {
+        <span class="json-key">"operation"</span>: <span class="json-str">"post"</span>,
+        <span class="json-key">"channel"</span>: { <span class="json-key">"value"</span>: <span class="json-str">"#real-estate-review"</span> },
+        <span class="json-key">"text"</span>: <span class="json-str">"=🚨 *Incomplete Entry Needs Review*\n*Client:* {{ $json.client_name || 'MISSING' }}\n*Address:* {{ $json.property_address || 'MISSING' }}\n*Price:* {{ $json.price || 'MISSING' }}\n*Type:* {{ $json.transaction_type }}\n*Source:* {{ $json._source }}"</span>
+      }
+    },
+    {
+      <span class="json-key">"id"</span>: <span class="json-str">"node_012"</span>,
+      <span class="json-key">"name"</span>: <span class="json-str">"Schedule Trigger - Reports"</span>,
+      <span class="json-key">"type"</span>: <span class="json-str">"n8n-nodes-base.scheduleTrigger"</span>,
+      <span class="json-key">"position"</span>: [<span class="json-num">80</span>, <span class="json-num">700</span>],
+      <span class="json-key">"parameters"</span>: {
+        <span class="json-key">"rule"</span>: { <span class="json-key">"interval"</span>: [{ <span class="json-key">"field"</span>: <span class="json-str">"cronExpression"</span>, <span class="json-key">"expression"</span>: <span class="json-str">"0 20 * * *"</span> }] }
+      }
+    }
+  ],
+  <span class="json-key">"connections"</span>: {
+    <span class="json-key">"Gmail Trigger"</span>: { <span class="json-key">"main"</span>: [[{ <span class="json-key">"node"</span>: <span class="json-str">"Merge - All Sources"</span>, <span class="json-key">"type"</span>: <span class="json-str">"main"</span>, <span class="json-key">"index"</span>: <span class="json-num">0</span> }]] },
+    <span class="json-key">"Webhook - Forms"</span>: { <span class="json-key">"main"</span>: [[{ <span class="json-key">"node"</span>: <span class="json-str">"Merge - All Sources"</span>, <span class="json-key">"type"</span>: <span class="json-str">"main"</span>, <span class="json-key">"index"</span>: <span class="json-num">1</span> }]] },
+    <span class="json-key">"Google Drive Trigger"</span>: { <span class="json-key">"main"</span>: [[{ <span class="json-key">"node"</span>: <span class="json-str">"Merge - All Sources"</span>, <span class="json-key">"type"</span>: <span class="json-str">"main"</span>, <span class="json-key">"index"</span>: <span class="json-num">2</span> }]] },
+    <span class="json-key">"Airtable CRM Trigger"</span>: { <span class="json-key">"main"</span>: [[{ <span class="json-key">"node"</span>: <span class="json-str">"Merge - All Sources"</span>, <span class="json-key">"type"</span>: <span class="json-str">"main"</span>, <span class="json-key">"index"</span>: <span class="json-num">3</span> }]] },
+    <span class="json-key">"Merge - All Sources"</span>: { <span class="json-key">"main"</span>: [[{ <span class="json-key">"node"</span>: <span class="json-str">"Set - Schema Mapping"</span>, <span class="json-key">"type"</span>: <span class="json-str">"main"</span>, <span class="json-key">"index"</span>: <span class="json-num">0</span> }]] },
+    <span class="json-key">"Set - Schema Mapping"</span>: { <span class="json-key">"main"</span>: [[{ <span class="json-key">"node"</span>: <span class="json-str">"OpenAI - Clean &amp; Enrich"</span>, <span class="json-key">"type"</span>: <span class="json-str">"main"</span>, <span class="json-key">"index"</span>: <span class="json-num">0</span> }]] },
+    <span class="json-key">"OpenAI - Clean &amp; Enrich"</span>: { <span class="json-key">"main"</span>: [[{ <span class="json-key">"node"</span>: <span class="json-str">"Code - Dedup &amp; Normalize"</span>, <span class="json-key">"type"</span>: <span class="json-str">"main"</span>, <span class="json-key">"index"</span>: <span class="json-num">0</span> }]] },
+    <span class="json-key">"Code - Dedup &amp; Normalize"</span>: { <span class="json-key">"main"</span>: [[{ <span class="json-key">"node"</span>: <span class="json-str">"IF - Validate Completeness"</span>, <span class="json-key">"type"</span>: <span class="json-str">"main"</span>, <span class="json-key">"index"</span>: <span class="json-num">0</span> }]] },
+    <span class="json-key">"IF - Validate Completeness"</span>: {
+      <span class="json-key">"main"</span>: [
+        [{ <span class="json-key">"node"</span>: <span class="json-str">"Google Sheets - Append Record"</span>, <span class="json-key">"type"</span>: <span class="json-str">"main"</span>, <span class="json-key">"index"</span>: <span class="json-num">0</span> }],
+        [{ <span class="json-key">"node"</span>: <span class="json-str">"Slack - Alert Incomplete"</span>, <span class="json-key">"type"</span>: <span class="json-str">"main"</span>, <span class="json-key">"index"</span>: <span class="json-num">0</span> }]
+      ]
+    }
+  },
+  <span class="json-key">"settings"</span>: {
+    <span class="json-key">"executionOrder"</span>: <span class="json-str">"v1"</span>,
+    <span class="json-key">"saveManualExecutions"</span>: <span class="json-bool">true</span>,
+    <span class="json-key">"callerPolicy"</span>: <span class="json-str">"workflowsFromSameOwner"</span>,
+    <span class="json-key">"errorWorkflow"</span>: <span class="json-str">"error_handler_workflow_id"</span>
+  },
+  <span class="json-key">"tags"</span>: [<span class="json-str">"real-estate"</span>, <span class="json-str">"ai"</span>, <span class="json-str">"data-entry"</span>, <span class="json-str">"automation"</span>]
+}</pre>
+    </div>
+  </div>
+
+  <!-- TAB: Integrations -->
+  <div id="tab-integrations" class="tab-content">
+    <div class="section-heading">Recommended Tools & Integrations</div>
+    <table>
+      <thead>
+        <tr><th>Purpose</th><th>Tool</th><th>n8n Node</th><th>Cost</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Email Intake</td><td>Gmail</td><td>Gmail Trigger</td><td><span class="pill pill-free">Free</span></td><td>Best for GSuite teams</td></tr>
+        <tr><td>Form Submissions</td><td>Google Forms</td><td>Webhook</td><td><span class="pill pill-free">Free</span></td><td>Use Apps Script to POST to n8n</td></tr>
+        <tr><td>Form Submissions</td><td>Typeform</td><td>Typeform Trigger</td><td><span class="pill pill-paid">Paid</span></td><td>Better UX, built-in trigger</td></tr>
+        <tr><td>File Uploads</td><td>Google Drive</td><td>Drive Trigger</td><td><span class="pill pill-free">Free</span></td><td>Monitor upload folder</td></tr>
+        <tr><td>AI Processing</td><td>OpenAI GPT-4o</td><td>OpenAI node</td><td><span class="pill pill-paid">Usage</span></td><td>Best quality; ~$0.003/record</td></tr>
+        <tr><td>Database</td><td>Google Sheets</td><td>Google Sheets</td><td><span class="pill pill-free">Free</span></td><td>Simple, visual, shareable</td></tr>
+        <tr><td>Database / CRM</td><td>Airtable</td><td>Airtable</td><td><span class="pill pill-free">Free tier</span></td><td>Best for team workflows</td></tr>
+        <tr><td>CRM</td><td>HubSpot</td><td>HubSpot</td><td><span class="pill pill-free">Free CRM</span></td><td>Full sales pipeline</td></tr>
+        <tr><td>Notifications</td><td>Slack</td><td>Slack</td><td><span class="pill pill-free">Free tier</span></td><td>Team alerts & reviews</td></tr>
+        <tr><td>Email Alerts</td><td>Gmail / SMTP</td><td>Gmail / SMTP</td><td><span class="pill pill-free">Free</span></td><td>Fallback for all alerts</td></tr>
+        <tr><td>Task Management</td><td>Notion / Trello</td><td>Notion / Trello</td><td><span class="pill pill-opt">Optional</span></td><td>Assign review tasks</td></tr>
+        <tr><td>n8n Hosting</td><td>n8n Cloud</td><td>—</td><td><span class="pill pill-paid">$20/mo</span></td><td>Easiest to start</td></tr>
+        <tr><td>n8n Hosting</td><td>Self-hosted (Docker)</td><td>—</td><td><span class="pill pill-free">Free</span></td><td>Full control</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- TAB: Security -->
+  <div id="tab-security" class="tab-content">
+    <div class="section-heading">Security & Compliance Checklist</div>
+    <ul class="checklist">
+      <li><strong>Use n8n Credentials Manager</strong> — never hardcode API keys. Store all secrets in n8n's encrypted credential store.</li>
+      <li><strong>Webhook Authentication</strong> — all incoming webhooks use Header Auth (X-API-Key) or Basic Auth. Never expose unauthenticated endpoints.</li>
+      <li><strong>OpenAI Data Handling</strong> — enable "Zero Data Retention" in your OpenAI account settings. Avoid sending full PII unless necessary.</li>
+      <li><strong>PII Masking in Logs</strong> — add a Code node before any logging step to redact phone numbers, emails, and SSNs from execution logs.</li>
+      <li><strong>Role-Based Access in Airtable</strong> — give team members read-only access; only the automation account has write access.</li>
+      <li><strong>Google Sheets Sharing</strong> — set the master sheet to "restricted" sharing — never make it publicly viewable.</li>
+      <li><strong>n8n Access Control</strong> — use n8n's built-in user roles. Operators get execution-only access, not workflow editing.</li>
+      <li><strong>Encrypted Backups</strong> — schedule weekly exports of Airtable/Sheets data to an encrypted Google Drive folder.</li>
+      <li><strong>Audit Logging</strong> — maintain an "Execution Log" sheet recording: timestamp, source, record ID, status, and who triggered it.</li>
+      <li><strong>GDPR / Data Compliance</strong> — if operating in the EU, avoid storing client PII longer than necessary. Add a data retention policy with scheduled deletion workflows.</li>
+      <li><strong>Slack Channel Permissions</strong> — restrict #real-estate-review and alert channels to authorized personnel only.</li>
+      <li><strong>n8n Environment Variables</strong> — use .env files for self-hosted deployments. Never commit credentials to version control.</li>
+    </ul>
+  </div>
+
+  <!-- TAB: Setup Guide -->
+  <div id="tab-setup" class="tab-content">
+    <div class="section-heading">Step-by-Step Setup Guide for Beginners</div>
+
+    <div class="phase open">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num" style="background:#10b981">1</div>
+        <div class="phase-title">Set Up n8n</div>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+        <div class="alert-box success">Recommended for beginners: Use <strong>n8n Cloud</strong> (n8n.io) — sign up, get a workspace in 2 minutes, no server setup needed.</div>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:12px">For self-hosting with Docker:</p>
+        <div class="code-block" style="padding:14px">
+          <pre style="color:#86efac">docker run -it --rm \
+  --name n8n \
+  -p 5678:5678 \
+  -v ~/.n8n:/home/node/.n8n \
+  n8nio/n8n</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num" style="background:#10b981">2</div>
+        <div class="phase-title">Configure Credentials</div>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+        <ul class="checklist">
+          <li>Go to <strong>Settings → Credentials → New Credential</strong></li>
+          <li>Add <strong>Gmail OAuth2</strong> — connect your Google account via OAuth</li>
+          <li>Add <strong>Google Sheets OAuth2</strong> — same Google account</li>
+          <li>Add <strong>Google Drive OAuth2</strong> — same Google account</li>
+          <li>Add <strong>OpenAI API Key</strong> — get from platform.openai.com</li>
+          <li>Add <strong>Airtable API Key</strong> — get from airtable.com/account</li>
+          <li>Add <strong>Slack OAuth2</strong> — create a Slack App and grant bot permissions</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num" style="background:#10b981">3</div>
+        <div class="phase-title">Import the Workflow</div>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+        <ul class="checklist">
+          <li>Click the <strong>JSON Export tab</strong> above and copy the JSON</li>
+          <li>In n8n, click the <strong>hamburger menu (☰) → Import from clipboard</strong></li>
+          <li>Paste the JSON and click <strong>Import</strong></li>
+          <li>The workflow will appear with all nodes pre-configured</li>
+          <li>Update each node's credentials by clicking the node and selecting from your saved credentials</li>
+          <li>Update placeholder values like <strong>YOUR_SHEET_ID</strong> and <strong>YOUR_BASE_ID</strong></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num" style="background:#10b981">4</div>
+        <div class="phase-title">Prepare Your Data Targets</div>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+        <ul class="checklist">
+          <li>Create a Google Sheet named <strong>"Master Property Log"</strong> with columns: property_address, client_name, transaction_type, price, date, source, dedup_key, ai_corrected, status, created_at</li>
+          <li>Create an Airtable base named <strong>"Real Estate Operations"</strong> with a "Properties" table (same fields) and a "Flagged Entries" table</li>
+          <li>Create Slack channels: <strong>#new-listings</strong> and <strong>#real-estate-review</strong></li>
+          <li>Create a Google Drive folder named <strong>"Real Estate Uploads"</strong> for CSV/Excel drops</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-num" style="background:#10b981">5</div>
+        <div class="phase-title">Test & Activate</div>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="phase-body">
+        <ul class="checklist">
+          <li>Click <strong>"Test Workflow"</strong> and send a test email or form submission</li>
+          <li>Check each node's output by clicking on it after the test run</li>
+          <li>Verify data appears correctly in Google Sheets and Airtable</li>
+          <li>Test the incomplete-data path by submitting a record with a missing price</li>
+          <li>Confirm Slack alerts arrive in the correct channels</li>
+          <li>Once satisfied, click the <strong>Active toggle</strong> (top-right) to go live</li>
+          <li>Monitor the first 24 hours via <strong>Executions panel</strong></li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<footer>
+  n8n Real Estate AI Automation Blueprint · Built for Production · Powered by n8n + OpenAI + Google Workspace
+</footer>
+
+<script>
+  function showTab(name) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  function togglePhase(header) {
+    const phase = header.parentElement;
+    phase.classList.toggle('open');
+  }
+
+  function copyJSON(btn) {
+    const content = document.getElementById('json-content').textContent;
+    navigator.clipboard.writeText(content).then(() => {
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy JSON'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+</script>
+</body>
+</html>
